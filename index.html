@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Klasifikasi gambar anjing, kucing, dan kelinci menggunakan MobileNetV2 dan TensorFlow.js.">
+  <meta name="theme-color" content="#14213d">
+  <title>Animal Classifier | Klasifikasi Hewan</title>
+  <link rel="stylesheet" href="./style.css">
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="./" aria-label="Animal Classifier beranda">
+      <span class="brand-mark" aria-hidden="true">AC</span>
+      <span>Animal<span class="brand-light">Classifier</span></span>
+    </a>
+    <nav class="top-nav" aria-label="Navigasi halaman">
+      <a href="#classifier">Klasifikasi</a>
+      <a href="#model-info">Informasi Model</a>
+      <a href="#evaluation">Evaluasi</a>
+    </nav>
+    <span class="model-tag">MobileNetV2</span>
+  </header>
+
+  <main class="page-shell">
+    <section class="intro">
+      <p class="eyebrow">AI IMAGE CLASSIFICATION</p>
+      <h1>Kenali Hewan dari <span>Gambar</span></h1>
+      <p class="intro-copy">Unggah foto anjing, kucing, atau kelinci. Model akan menganalisis gambar langsung di browser Anda.</p>
+    </section>
+
+    <section class="app-card" id="classifier" aria-labelledby="upload-heading">
+      <div id="model-status" class="status status-loading" role="status" aria-live="polite">
+        <span class="status-dot"></span>
+        Memuat model klasifikasi...
+      </div>
+
+      <div class="section-heading">
+        <div>
+          <p class="step-label">LANGKAH 1</p>
+          <h2 id="upload-heading">Pilih gambar hewan</h2>
+        </div>
+        <span class="file-limit">Maks. 8 MB</span>
+      </div>
+
+      <label class="dropzone" id="dropzone" for="image-input" tabindex="0">
+        <input id="image-input" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+        <span class="upload-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M4 15.5v3A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5v-3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </span>
+        <strong>Klik untuk memilih gambar</strong>
+        <span class="drop-hint">atau seret dan lepaskan gambar di sini</span>
+        <span class="file-types">JPG · PNG · WEBP</span>
+      </label>
+
+      <p id="error-message" class="error-message" role="alert" hidden></p>
+
+      <section id="preview-section" class="preview-section" hidden aria-label="Preview gambar">
+        <div class="preview-heading">
+          <div>
+            <p class="step-label">LANGKAH 2</p>
+            <h2>Preview gambar</h2>
+          </div>
+          <button id="remove-button" class="text-button" type="button">Ganti gambar</button>
+        </div>
+        <div class="preview-frame">
+          <img id="image-preview" alt="Preview gambar yang akan diklasifikasikan">
+        </div>
+        <p id="file-name" class="file-name"></p>
+      </section>
+
+      <button id="predict-button" class="primary-button" type="button" disabled>
+        <span id="predict-button-label">Prediksi Gambar</span>
+        <span id="button-spinner" class="button-spinner" hidden aria-hidden="true"></span>
+      </button>
+
+      <section id="result-section" class="result-section" hidden aria-live="polite">
+        <div class="result-topline">
+          <div>
+            <p class="step-label">HASIL ANALISIS</p>
+            <h2>Hasil Prediksi</h2>
+          </div>
+          <span class="result-icon" aria-hidden="true">✓</span>
+        </div>
+        <div class="prediction-panel">
+          <p class="prediction-caption">Gambar teridentifikasi sebagai</p>
+          <p id="predicted-class" class="predicted-class">-</p>
+          <p class="confidence-line">Confidence score <strong id="confidence-value">-</strong></p>
+        </div>
+        <div class="scores-heading">
+          <h3>Skor setiap kelas</h3>
+          <span>Perbandingan keluaran model</span>
+        </div>
+        <div id="class-scores" class="class-scores"></div>
+        <p class="result-note">Confidence score merupakan skor keluaran model (softmax), bukan jaminan bahwa prediksi selalu benar.</p>
+      </section>
+    </section>
+
+    <section class="class-info" aria-label="Kelas hewan yang dikenali">
+      <p class="class-info-title">MODEL MENGENALI 3 KELAS HEWAN</p>
+      <div class="class-list">
+        <span><span class="animal-dot dog"></span>Anjing</span>
+        <span><span class="animal-dot cat"></span>Kucing</span>
+        <span><span class="animal-dot rabbit"></span>Kelinci</span>
+      </div>
+    </section>
+
+
+
+    <section class="detail-section" id="model-info" aria-labelledby="model-info-heading">
+      <div class="section-title-block">
+        <p class="eyebrow">MODEL OVERVIEW</p>
+        <h2 id="model-info-heading">Informasi Model</h2>
+        <p>Ringkasan arsitektur dan konfigurasi model yang digunakan pada aplikasi klasifikasi.</p>
+      </div>
+
+      <div class="model-grid">
+        <article class="detail-card model-main-card">
+          <span class="detail-label">Arsitektur utama</span>
+          <h3>MobileNetV2</h3>
+          <p>Convolutional Neural Network dengan pendekatan <em>transfer learning</em> menggunakan bobot pralatih ImageNet.</p>
+        </article>
+        <article class="detail-card">
+          <span class="detail-label">Input gambar</span>
+          <strong class="detail-value">224 × 224 × 3</strong>
+          <p>Gambar RGB yang diubah ukurannya sebelum inferensi.</p>
+        </article>
+        <article class="detail-card">
+          <span class="detail-label">Output klasifikasi</span>
+          <strong class="detail-value">3 kelas</strong>
+          <p>Anjing, kucing, dan kelinci dengan aktivasi Softmax.</p>
+        </article>
+        <article class="detail-card">
+          <span class="detail-label">Lapisan klasifikasi</span>
+          <strong class="detail-value">GAP · Dense 128 · Dense 3</strong>
+          <p>Global Average Pooling, Dropout 0,3, Dense ReLU, dan output Softmax.</p>
+        </article>
+      </div>
+      <p class="model-note">Model hasil konversi dijalankan sebagai TensorFlow.js GraphModel di browser. Proses prediksi tidak memerlukan backend Flask.</p>
+    </section>
+
+    <section class="detail-section" id="evaluation" aria-labelledby="evaluation-heading">
+      <div class="section-title-block">
+        <p class="eyebrow">MODEL PERFORMANCE</p>
+        <h2 id="evaluation-heading">Evaluasi Performa Model</h2>
+        <p>Visualisasi proses pelatihan dan validasi model MobileNetV2 selama 30 epoch.</p>
+      </div>
+
+      <div class="chart-grid">
+        <article class="detail-card chart-card">
+          <div class="card-heading">
+            <h3>Grafik Akurasi</h3>
+            <span>Training &amp; validation accuracy</span>
+          </div>
+          <img src="./assets/grafik_akurasi.png" alt="Grafik training accuracy dan validation accuracy model MobileNetV2 selama 30 epoch" loading="lazy">
+          <p class="chart-caption">Grafik memperlihatkan perubahan akurasi pada data training dan validation di setiap epoch.</p>
+        </article>
+        <article class="detail-card chart-card">
+          <div class="card-heading">
+            <h3>Grafik Loss</h3>
+            <span>Training &amp; validation loss</span>
+          </div>
+          <img src="./assets/grafik_loss.png" alt="Grafik training loss dan validation loss model MobileNetV2 selama 30 epoch" loading="lazy">
+          <p class="chart-caption">Grafik memperlihatkan perubahan nilai loss pada data training dan validation di setiap epoch.</p>
+        </article>
+      </div>
+
+      <div class="section-title-block summary-title">
+        <h2>Ringkasan Hasil Pengujian</h2>
+        <p>Evaluasi model pada 34 data uji yang telah dipisahkan dari data pelatihan.</p>
+      </div>
+      <div class="summary-grid" aria-label="Ringkasan hasil pengujian">
+        <article class="summary-card summary-highlight">
+          <span>Test Accuracy</span>
+          <strong>94,12%</strong>
+          <small>Akurasi keseluruhan</small>
+        </article>
+        <article class="summary-card">
+          <span>Test Loss</span>
+          <strong>0,2817</strong>
+          <small>Nilai loss pada data uji</small>
+        </article>
+        <article class="summary-card">
+          <span>Data Pengujian</span>
+          <strong>34</strong>
+          <small>Total sampel pengujian</small>
+        </article>
+        <article class="summary-card summary-highlight">
+          <span>Prediksi Benar</span>
+          <strong>32</strong>
+          <small>94,12% dari data uji</small>
+        </article>
+        <article class="summary-card summary-warning">
+          <span>Prediksi Salah</span>
+          <strong>2</strong>
+          <small>5,88% dari data uji</small>
+        </article>
+      </div>
+      <p class="summary-footnote">Ringkasan di atas merupakan hasil evaluasi model pada dataset pengujian, bukan hasil dari tiga gambar contoh yang dicoba melalui fitur klasifikasi.</p>
+
+      <div class="evaluation-detail-grid">
+        <article class="detail-card matrix-card">
+          <div class="card-heading">
+            <h3>Confusion Matrix</h3>
+            <span>Aktual dibandingkan prediksi</span>
+          </div>
+          <p class="table-intro">Baris menunjukkan kelas aktual, sedangkan kolom menunjukkan kelas hasil prediksi.</p>
+          <div class="table-scroll">
+            <table class="matrix-table">
+              <thead>
+                <tr>
+                  <th scope="col">Aktual ↓ / Prediksi →</th>
+                  <th scope="col">Anjing</th>
+                  <th scope="col">Kucing</th>
+                  <th scope="col">Kelinci</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row">Anjing</th><td class="matrix-diagonal">11</td><td>0</td><td>0</td></tr>
+                <tr><th scope="row">Kucing</th><td class="matrix-error">2</td><td class="matrix-diagonal">10</td><td>0</td></tr>
+                <tr><th scope="row">Kelinci</th><td>0</td><td>0</td><td class="matrix-diagonal">11</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="matrix-legend">
+            <span><i class="legend-box correct"></i> Prediksi benar</span>
+            <span><i class="legend-box incorrect"></i> Salah klasifikasi</span>
+          </div>
+          <p class="chart-caption">Sebanyak 32 sampel berada pada diagonal utama (prediksi benar), sedangkan 2 gambar kucing diprediksi sebagai anjing.</p>
+        </article>
+
+        <article class="detail-card report-card">
+          <div class="card-heading">
+            <h3>Classification Report</h3>
+            <span>Metrik per kelas</span>
+          </div>
+          <p class="table-intro">Precision, recall, F1-score, dan support untuk setiap kelas.</p>
+          <div class="table-scroll">
+            <table class="report-table">
+              <thead>
+                <tr>
+                  <th scope="col">Kelas</th>
+                  <th scope="col">Precision</th>
+                  <th scope="col">Recall</th>
+                  <th scope="col">F1-score</th>
+                  <th scope="col">Support</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row">Anjing</th><td>0,85</td><td>1,00</td><td>0,92</td><td>11</td></tr>
+                <tr><th scope="row">Kucing</th><td>1,00</td><td>0,83</td><td>0,91</td><td>12</td></tr>
+                <tr><th scope="row">Kelinci</th><td>1,00</td><td>1,00</td><td>1,00</td><td>11</td></tr>
+                <tr class="report-separator"><th scope="row">Accuracy</th><td colspan="3">0,94</td><td>34</td></tr>
+                <tr><th scope="row">Macro avg</th><td>0,95</td><td>0,94</td><td>0,94</td><td>34</td></tr>
+                <tr><th scope="row">Weighted avg</th><td>0,95</td><td>0,94</td><td>0,94</td><td>34</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="metric-definitions">
+            <p><strong>Precision:</strong> ketepatan prediksi pada suatu kelas.</p>
+            <p><strong>Recall:</strong> proporsi data aktual suatu kelas yang berhasil dikenali.</p>
+            <p><strong>F1-score:</strong> rata-rata harmonik precision dan recall.</p>
+            <p><strong>Support:</strong> jumlah sampel aktual pada setiap kelas.</p>
+          </div>
+        </article>
+      </div>
+      <p class="summary-footnote">Nilai classification report ditampilkan mengikuti pembulatan dua desimal dari hasil evaluasi. Nilai accuracy pada tabel report dibulatkan menjadi 0,94, sedangkan ringkasan menampilkan 94,12%.</p>
+    </section>
+
+    <footer class="footer">Animal Classifier · MobileNetV2 · Klasifikasi berjalan langsung di browser menggunakan TensorFlow.js.</footer>
+  </main>
+</body>
+</html>
